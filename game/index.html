@@ -15,7 +15,7 @@
   #hangar-root { pointer-events: auto; }
   .hud { position: absolute; inset: 0; }
   .hud-title { position: absolute; top: 22px; left: 28px; text-shadow: 0 2px 14px rgba(0,20,40,.75); }
-  .hud-title-name { font-size: 52px; font-weight: 900; letter-spacing: 4px; line-height: 1; }
+  .hud-title-name { font-size: 48px; font-weight: 900; letter-spacing: 4px; line-height: 1; }
   .hud-title-sub { font-size: 17px; font-weight: 800; letter-spacing: 6px; color: #ffd98a; margin-top: 5px; }
   .hud:not(.compact) .hud-title-name { font-size: 30px; }
   .hud:not(.compact) .hud-title-sub { font-size: 13px; letter-spacing: 4px; }
@@ -36,10 +36,11 @@
   .warning { position: absolute; top: 142px; left: 50%; transform: translateX(-50%);
     padding: 8px 26px; border-radius: 10px; background: rgba(150,20,10,.88);
     border: 2px solid #ff8c7a; font-size: 24px; font-weight: 900; letter-spacing: 2px; }
-  .message { position: absolute; bottom: 128px; left: 50%; transform: translateX(-50%);
+  .message { position: absolute; bottom: 104px; left: 50%; transform: translateX(-50%);
     padding: 7px 20px; border-radius: 999px; background: rgba(7,24,38,.6);
     font-size: 16px; font-weight: 800; letter-spacing: 1px; color: #dff5e8; white-space: nowrap; }
   .message:empty { display: none; }
+  .hud.compact .message { left: 26px; bottom: 162px; transform: none; }
   .tape { position: absolute; top: 42%; transform: translateY(-50%); width: 92px;
     background: rgba(7,24,38,.62); border: 1px solid rgba(255,255,255,.35); border-radius: 14px;
     padding: 10px 0 12px; text-align: center; }
@@ -50,10 +51,10 @@
   .tape-num { height: 24px; line-height: 24px; font-size: 16px; font-weight: 700; color: rgba(255,255,255,.62); }
   .tape-num.current { color: #22262e; background: #ffc93c; font-weight: 900; font-size: 19px; border-radius: 5px; margin: 0 8px; }
   .tape-readout { font-size: 26px; font-weight: 900; color: #fff; }
-  .pitch-ladder { position: absolute; left: 50%; top: 50%; width: 248px; height: 190px;
+  .pitch-ladder { position: absolute; left: 50%; top: 50%; width: 196px; height: 164px;
     transform: translate(-50%,-50%); pointer-events: none; }
   .hud.compact .pitch-ladder { display: none; }
-  .ladder-line { position: absolute; left: 24%; right: 24%; height: 3px; background: rgba(160,255,210,.75);
+  .ladder-line { position: absolute; left: 30%; right: 30%; height: 3px; background: rgba(160,255,210,.55);
     box-shadow: 0 0 6px rgba(0,0,0,.5); }
   .ladder-line.short { left: 36%; right: 36%; }
   .reticle { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px;
