@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SKYLANE — Aurora Archipelago</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%E2%9C%88%3C/text%3E%3C/svg%3E">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0a3550;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #fff; }
+  #scene, #scene canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #campaign-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: none; cursor: pointer; }
+  #hud-root, #hangar-root, #overlay-root { position: fixed; inset: 0; pointer-events: none; }
+  #hangar-root { pointer-events: auto; }
+  .hud { position: absolute; inset: 0; }
+  .hud-title { position: absolute; top: 22px; left: 28px; text-shadow: 0 2px 14px rgba(0,20,40,.75); }
+  .hud-title-name { font-size: 52px; font-weight: 900; letter-spacing: 4px; line-height: 1; }
+  .hud-title-sub { font-size: 17px; font-weight: 800; letter-spacing: 6px; color: #ffd98a; margin-top: 5px; }
+  .hud:not(.compact) .hud-title-name { font-size: 30px; }
+  .hud:not(.compact) .hud-title-sub { font-size: 13px; letter-spacing: 4px; }
+  .compass { position: absolute; top: 20px; left: 50%; transform: translateX(-50%);
+    width: 340px; height: 54px; overflow: hidden; border-radius: 12px;
+    background: rgba(7,24,38,.62); border: 1px solid rgba(255,255,255,.35); }
+  .hud.compact .compass { top: 24px; }
+  .compass-tape { position: absolute; top: 4px; left: 0; height: 24px; white-space: nowrap; }
+  .compass-tick { position: absolute; transform: translateX(-50%); font-size: 15px; font-weight: 800; color: #dff5e8; }
+  .compass-marker { position: absolute; left: 50%; top: 0; width: 3px; height: 30px; background: #ffc93c; transform: translateX(-50%); }
+  .compass-readout { position: absolute; left: 0; right: 0; bottom: 3px; text-align: center;
+    font-size: 15px; font-weight: 900; letter-spacing: 2px; color: #ffd98a; }
+  .objective { position: absolute; top: 88px; left: 50%; transform: translateX(-50%);
+    padding: 9px 22px; border-radius: 999px; white-space: nowrap;
+    background: rgba(7,24,38,.68); border: 1px solid rgba(255,201,60,.75);
+    font-size: 19px; font-weight: 900; letter-spacing: 1.5px; color: #ffe9a8; }
+  .hud.compact .objective { top: 92px; font-size: 17px; }
+  .warning { position: absolute; top: 142px; left: 50%; transform: translateX(-50%);
+    padding: 8px 26px; border-radius: 10px; background: rgba(150,20,10,.88);
+    border: 2px solid #ff8c7a; font-size: 24px; font-weight: 900; letter-spacing: 2px; }
+  .message { position: absolute; bottom: 128px; left: 50%; transform: translateX(-50%);
+    padding: 7px 20px; border-radius: 999px; background: rgba(7,24,38,.6);
+    font-size: 16px; font-weight: 800; letter-spacing: 1px; color: #dff5e8; white-space: nowrap; }
+  .message:empty { display: none; }
+  .tape { position: absolute; top: 42%; transform: translateY(-50%); width: 92px;
+    background: rgba(7,24,38,.62); border: 1px solid rgba(255,255,255,.35); border-radius: 14px;
+    padding: 10px 0 12px; text-align: center; }
+  .tape-left { left: 26px; } .tape-right { right: 26px; }
+  .hud.compact .tape { display: none; }
+  .tape-label { font-size: 14px; font-weight: 900; letter-spacing: 2px; color: #9fd8ef; }
+  .tape-window { height: 168px; overflow: hidden; margin: 6px 0; }
+  .tape-num { height: 24px; line-height: 24px; font-size: 16px; font-weight: 700; color: rgba(255,255,255,.62); }
+  .tape-num.current { color: #22262e; background: #ffc93c; font-weight: 900; font-size: 19px; border-radius: 5px; margin: 0 8px; }
+  .tape-readout { font-size: 26px; font-weight: 900; color: #fff; }
+  .pitch-ladder { position: absolute; left: 50%; top: 50%; width: 248px; height: 190px;
+    transform: translate(-50%,-50%); pointer-events: none; }
+  .hud.compact .pitch-ladder { display: none; }
+  .ladder-line { position: absolute; left: 24%; right: 24%; height: 3px; background: rgba(160,255,210,.75);
+    box-shadow: 0 0 6px rgba(0,0,0,.5); }
+  .ladder-line.short { left: 36%; right: 36%; }
+  .reticle { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px;
+    transform: translate(-50%,-50%); border: 3px solid rgba(255,201,60,.95); border-radius: 50%;
+    box-shadow: 0 0 10px rgba(0,0,0,.45); }
+  .reticle span { position: absolute; left: 50%; top: 50%; width: 7px; height: 7px;
+    transform: translate(-50%,-50%); background: #ffc93c; border-radius: 50%; }
+  .gauges { position: absolute; left: 26px; bottom: 26px; width: 268px; padding: 14px 16px;
+    background: rgba(7,24,38,.66); border: 1px solid rgba(255,255,255,.35); border-radius: 14px; }
+  .gauge-row { display: flex; align-items: center; gap: 10px; margin: 7px 0; }
+  .gauge-label { width: 46px; font-size: 14px; font-weight: 900; letter-spacing: 1px; color: #9fd8ef; }
+  .gauge-track { flex: 1; height: 14px; background: rgba(255,255,255,.18); border-radius: 7px; overflow: hidden; }
+  .gauge-fill { height: 100%; background: #2ee66b; border-radius: 7px; }
+  .gauge-fill.amber { background: #ffc93c; } .gauge-fill.danger { background: #ff5147; }
+  .gauge-value { width: 34px; text-align: right; font-size: 16px; font-weight: 900; }
+  .cargo-line { margin-top: 9px; font-size: 15px; font-weight: 800; letter-spacing: 1px; color: #ffe9a8; }
+  .radar-wrap { position: absolute; right: 26px; bottom: 26px; padding: 10px 12px 12px;
+    background: rgba(7,24,38,.66); border: 1px solid rgba(255,255,255,.35); border-radius: 14px; }
+  .hud.compact .radar-wrap { display: none; }
+  .radar-label { font-size: 13px; font-weight: 900; letter-spacing: 2px; color: #9fd8ef; margin-bottom: 6px; }
+  .radar { display: block; border-radius: 9px; }
+  .objective-marker { position: absolute; transform: translate(-50%,-130%); padding: 5px 12px;
+    border-radius: 999px; background: rgba(7,24,38,.72); border: 2px solid #ffc93c;
+    font-size: 16px; font-weight: 900; color: #ffe9a8; white-space: nowrap; }
+  .flight-strip { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%);
+    display: flex; gap: 14px; padding: 12px 24px; border-radius: 14px;
+    background: rgba(7,24,38,.72); border: 1px solid rgba(255,255,255,.4);
+    font-size: 21px; font-weight: 900; letter-spacing: 1px; white-space: nowrap; }
+  .flight-strip span { color: #fff; }
+  .flight-strip span:first-child { color: #ffd98a; }
+  /* Hangar */
+  .hangar-panel { position: absolute; inset: 0; padding: 24px 30px; }
+  .screen-header { display: inline-block; padding: 12px 22px 13px; border-radius: 14px;
+    background: rgba(7,24,38,.78); border: 1px solid rgba(255,255,255,.35); }
+  .screen-title { font-size: 34px; font-weight: 900; letter-spacing: 2px; }
+  .screen-sub { font-size: 15px; font-weight: 800; letter-spacing: 1px; color: #ffd98a; margin-top: 3px; }
+  .hangar-grid { position: absolute; left: 30px; top: 150px; width: 548px;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .aircraft-card { display: flex; align-items: center; gap: 12px; text-align: left; cursor: pointer;
+    padding: 11px 14px; border-radius: 13px; color: #fff;
+    background: rgba(7,24,38,.76); border: 2px solid rgba(255,255,255,.28);
+    font-family: inherit; }
+  .aircraft-card.selected { border-color: #ffc93c; background: rgba(40,36,10,.85); }
+  .aircraft-card.locked { opacity: .82; }
+  .aircraft-swatch { width: 42px; height: 42px; border-radius: 10px; flex: none;
+    border: 2px solid rgba(255,255,255,.6); }
+  .aircraft-card-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+  .aircraft-name { font-size: 18px; font-weight: 900; white-space: nowrap; }
+  .aircraft-role { font-size: 13px; font-weight: 700; color: #9fd8ef; letter-spacing: .5px; }
+  .aircraft-cost { font-size: 14px; font-weight: 900; color: #ffd98a; white-space: nowrap; }
+  .hangar-detail { position: absolute; right: 30px; bottom: 26px; width: 500px; padding: 16px 20px;
+    border-radius: 16px; background: rgba(7,24,38,.8); border: 1px solid rgba(255,201,60,.6); }
+  .hangar-hero-name { font-size: 27px; font-weight: 900; margin-bottom: 10px; }
+  .stat-row { display: flex; align-items: center; gap: 12px; margin: 7px 0; }
+  .stat-label { width: 86px; font-size: 14px; font-weight: 900; letter-spacing: 1px; color: #9fd8ef; }
+  .stat-track { flex: 1; height: 15px; background: rgba(255,255,255,.18); border-radius: 8px; overflow: hidden; }
+  .stat-fill { height: 100%; background: linear-gradient(90deg, #2ec5e6, #3ee6b0); }
+  .stat-value { width: 36px; text-align: right; font-size: 16px; font-weight: 900; }
+  .screen-foot { margin-top: 12px; font-size: 13.5px; font-weight: 800; letter-spacing: .6px; color: #ffe9a8; }
+  /* Overlays */
+  #overlay-root { display: flex; align-items: center; justify-content: center; }
+  .overlay-card { pointer-events: auto; max-width: 560px; padding: 30px 38px; border-radius: 20px;
+    background: rgba(7,24,38,.92); border: 2px solid rgba(255,201,60,.7); text-align: center;
+    box-shadow: 0 24px 70px rgba(0,0,0,.55); }
+  .overlay-card h1 { margin: 0 0 10px; font-size: 34px; letter-spacing: 2px; }
+  .overlay-card p { font-size: 17px; color: #dff5e8; }
+  .overlay-card table { margin: 16px auto; border-collapse: collapse; font-size: 17px; }
+  .overlay-card td { padding: 6px 18px; text-align: left; }
+  .overlay-card td:last-child { text-align: right; font-weight: 900; color: #ffd98a; }
+  .overlay-card tr.total td { border-top: 2px solid rgba(255,255,255,.4); font-size: 20px; }
+  .overlay-foot { font-weight: 800; color: #ffe9a8 !important; }
+</style>
+</head>
+<body>
+<div id="scene" aria-label="SKYLANE 3D flight game over the Aurora Archipelago"></div>
+<canvas id="campaign-canvas" aria-label="Campaign map: 12 missions over 6 islands"></canvas>
+<div id="hud-root"></div>
+<div id="hangar-root"></div>
+<div id="overlay-root"></div>
+<script src="./vendor/three.min.js"></script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
