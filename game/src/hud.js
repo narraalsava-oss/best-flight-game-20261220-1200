@@ -147,19 +147,31 @@ function drawRadar(canvas, state) {
   for (const r of [26, 52, 72]) {
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
   }
-  for (const island of ISLANDS) {
+  const shortNames = {
+    prime: 'PRIME', ember: 'EMBER', vesper: 'VESPER',
+    lantern: 'LANTERN', coral: 'CORAL', stormrest: 'STORM',
+  };
+  ISLANDS.forEach((island, index) => {
     const x = cx + (island.x - state.pos.x) * scale;
     const y = cy + (island.z - state.pos.z) * scale;
-    if (x < -30 || x > w + 30 || y < -30 || y > h + 30) continue;
+    if (x < -30 || x > w + 30 || y < -30 || y > h + 30) return;
     ctx.fillStyle = '#3f9a5e';
     ctx.beginPath();
-    ctx.ellipse(x, y, island.radius * scale, island.radius * scale * 0.8, 0.4, 0, Math.PI * 2);
+    ctx.ellipse(x, y, island.radius * scale * 0.72, island.radius * scale * 0.58, 0.4, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#dff5e8';
+    // Labels clamped inside the scope and staggered so neighbours
+    // never print over each other.
+    let labelX = Math.max(30, Math.min(w - 30, x));
+    const labelY = Math.max(12, Math.min(h - 6, y + (index % 2 === 0 ? -4 : 11)));
+    if (Math.abs(labelX - cx) < 34 && Math.abs(labelY - cy) < 18) labelX = Math.min(w - 30, cx + 42);
     ctx.font = 'bold 9px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(island.name.split(' ')[0].toUpperCase(), x, y + 3);
-  }
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(4,24,34,0.9)';
+    ctx.strokeText(shortNames[island.id] || island.name.toUpperCase(), labelX, labelY);
+    ctx.fillStyle = '#dff5e8';
+    ctx.fillText(shortNames[island.id] || island.name.toUpperCase(), labelX, labelY);
+  });
   const target = nextObjective(state);
   if (target) {
     const x = Math.max(8, Math.min(w - 8, cx + (target.x - state.pos.x) * scale));

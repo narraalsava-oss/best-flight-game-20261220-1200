@@ -13,29 +13,34 @@ function flyForward(state, weather, seconds, input) {
 }
 
 export function stageCoverShot(api) {
-  // Golden Hour Grand Prix, ring 4 of 8: banking hero threading the ring
-  // over Aurora Prime, runway and harbor below, Vesper Peak ahead.
+  // Golden Hour Grand Prix, ring 4 of 8: banking hero inbound to Lantern
+  // Shoal — painted runway diagonal below right, striped lighthouse and
+  // harbor town on the island, Vesper snow peak on the left horizon,
+  // golden rings receding ahead, clear of the sun.
   api.startMission(7, 'swift', { airborne: true });
   const state = api.state;
-  state.pos = { x: -1180, y: 308, z: 560 };
-  state.heading = 2.18;
-  state.pitch = 0.05;
-  state.roll = -0.52;
+  state.pos = { x: 838, y: 432, z: 348 };
+  state.heading = 1.2;
+  state.pitch = 0.04;
+  state.roll = -0.55;
   state.speed = 121;
   state.throttle = 0.82;
   state.fuel = 78;
   state.hull = 100;
   state.gearDown = false;
-  flyForward(state, api.weather, 0.55, { throttle: 0, pitch: 0.06, roll: -0.24 });
-  state.roll = -0.52;
+  flyForward(state, api.weather, 0.55, { throttle: 0, pitch: 0.05, roll: -0.24 });
+  state.roll = -0.55;
   const forward = { x: Math.sin(state.heading), z: Math.cos(state.heading) };
+  const lateral = { x: Math.cos(state.heading), z: -Math.sin(state.heading) };
   state.rings = [];
   for (let i = 0; i < 8; i++) {
-    const dist = i < 3 ? -520 + i * 230 : 330 + (i - 3) * 470;
+    const ahead = i - 3;
+    const dist = ahead < 0 ? -620 + i * 210 : 340 + ahead * 520;
+    const sway = ahead <= 0 ? 0 : ahead * 95;
     state.rings.push({
-      x: state.pos.x + forward.x * dist + (i === 3 ? 0 : Math.sin(i * 1.4) * 130),
-      z: state.pos.z + forward.z * dist + (i === 3 ? 0 : Math.cos(i * 1.1) * 90),
-      y: i === 3 ? state.pos.y + 26 : 340 + Math.sin(i * 0.9) * 55,
+      x: state.pos.x + forward.x * dist + lateral.x * sway,
+      z: state.pos.z + forward.z * dist + lateral.z * sway,
+      y: ahead === 0 ? state.pos.y + 30 : 456 + Math.max(0, ahead) * 24,
       heading: state.heading, radius: 48, passed: i < 3,
     });
   }
@@ -86,7 +91,9 @@ export function stageHangarShot(api) {
   api.startMission(7, 'swift', { airborne: true });
   const prime = islandById('prime');
   const runway = runwaySpec(prime);
-  api.parkOnRunway(runway, 0.62);
+  // Parked at the far end of the apron, nose east, hero profile with
+  // open island and sea behind — not against the terminal wall.
+  api.parkOnRunway(runway, 1.07, 185, 58);
   api.setMode('hangar');
 }
 

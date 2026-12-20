@@ -15,7 +15,7 @@ export function runwaySpec(island) {
   return {
     cx: island.x + island.radius * 0.08,
     cz: island.z + island.radius * 0.34,
-    length: 620, width: 46, height: 14,
+    length: 700, width: 58, height: 14,
     heading: island.runwayHeading,
   };
 }
@@ -71,8 +71,8 @@ export function terrainHeight(x, z, seed = 7) {
   for (const island of ISLANDS) {
     if (!island.runway) continue;
     const local = runwayLocal(island, x, z);
-    const alongT = Math.abs(local.along) / (local.spec.length / 2 + 130);
-    const acrossT = Math.abs(local.across) / (local.spec.width / 2 + 120);
+    const alongT = Math.abs(local.along) / (local.spec.length / 2 + 200);
+    const acrossT = Math.abs(local.across) / (local.spec.width / 2 + 270);
     const blend = Math.max(alongT, acrossT);
     if (blend < 1) {
       const k = Math.min(1, Math.max(0, (1 - blend) * 2.2));

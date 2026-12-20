@@ -18,9 +18,9 @@ export const FLIGHT = {
 };
 
 export const WEATHERS = [
-  { id: 'golden', name: 'Golden Hour', icon: '☀', wind: 0.0, fog: 0.000055,
-    skyTop: 0x17457e, skyMid: 0x4a90c4, skyLow: 0xff9a4d, sun: 0xffd9a0, sunI: 1.7,
-    hemiSky: 0xa8d4f5, hemiGround: 0x7a5a3a, hemiI: 0.62, sea: 0x0c5a73, exposure: 1.08 },
+  { id: 'golden', name: 'Golden Hour', icon: '☀', wind: 0.0, fog: 0.000038,
+    skyTop: 0x1c4d8a, skyMid: 0x5f9fd0, skyLow: 0xff8f3f, sun: 0xffd9a0, sunI: 1.85,
+    hemiSky: 0xbfe0f7, hemiGround: 0x8a6238, hemiI: 0.72, sea: 0x0e6a86, exposure: 1.12 },
   { id: 'dusk', name: 'Violet Dusk', icon: '◐', wind: 0.35, fog: 0.000085,
     skyTop: 0x27335f, skyMid: 0x6d5a8f, skyLow: 0xff9e6b, sun: 0xffa26b, sunI: 1.15,
     hemiSky: 0x9d9fd0, hemiGround: 0x4a3a3a, hemiI: 0.6, sea: 0x0f4a63, exposure: 1.05 },
@@ -40,15 +40,15 @@ export const AIRCRAFT = [
   { id: 'mule', name: 'Mule M-9', role: 'Cargo Hauler', cost: 900, speed: 0.45, agility: 0.45, cargo: 1.0, range: 0.75,
     body: 0xd8d3c3, accent: 0x7a5c2e, wing: 0xcfc8b2, span: 17.5, kind: 'twin' },
   { id: 'swift', name: 'Swift S-2', role: 'Ring Racer', cost: 1500, speed: 0.85, agility: 0.95, cargo: 0.15, range: 0.45,
-    body: 0x22262e, accent: 0xffc93c, wing: 0x2c313b, span: 12, kind: 'prop' },
+    body: 0xf6ecd8, accent: 0xe8641e, wing: 0x177e89, span: 13, kind: 'prop' },
   { id: 'albatross', name: 'Albatross A-7', role: 'Long Range', cost: 2200, speed: 0.65, agility: 0.55, cargo: 0.7, range: 1.0,
     body: 0xf4f6f8, accent: 0x2e5f9e, wing: 0xe9eef2, span: 19, kind: 'twin' },
   { id: 'ember', name: 'Ember E-5', role: 'Storm Runner', cost: 3200, speed: 0.75, agility: 0.8, cargo: 0.4, range: 0.7,
-    body: 0x8c2f22, accent: 0xff8c42, wing: 0x7c2a1e, span: 13, kind: 'prop' },
+    body: 0xc7432a, accent: 0xffb03a, wing: 0xe8dcc4, span: 13.5, kind: 'prop' },
   { id: 'viper', name: 'Viper V-8', role: 'Jet Courier', cost: 4800, speed: 1.0, agility: 0.85, cargo: 0.35, range: 0.65,
     body: 0xc9d2d9, accent: 0x1d4ed8, wing: 0xb9c4cd, span: 11.5, kind: 'jet' },
   { id: 'aurora', name: 'Aurora X-1', role: 'Aurora Wing', cost: 7000, speed: 0.92, agility: 1.0, cargo: 0.6, range: 0.95,
-    body: 0x14324a, accent: 0x3ee6b0, wing: 0x1b405c, span: 16, kind: 'jet' },
+    body: 0x1d4a66, accent: 0x3ee6b0, wing: 0x2a6a8a, span: 16, kind: 'jet' },
 ];
 
 export const ISLANDS = [

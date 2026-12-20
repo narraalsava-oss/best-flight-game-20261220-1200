@@ -43,8 +43,21 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.5, 20000);
 const hemi = new THREE.HemisphereLight(0xbfe0ff, 0x8a6a4a, 0.75);
 const sunLight = new THREE.DirectionalLight(0xffd9a0, 1.55);
-sunLight.position.set(5600, 2400, -4300);
-scene.add(hemi, sunLight);
+sunLight.position.set(5600, 1500, -4300);
+// Soft sky fill from the opposite quarter so the chase camera never sees
+// a black silhouette side of the aircraft at golden hour.
+const fillLight = new THREE.DirectionalLight(0xa8cdea, 0.5);
+fillLight.position.set(-4200, 3200, 4600);
+scene.add(hemi, sunLight, fillLight);
+
+// Blob shadow: grounds the aircraft on the apron and over the terrain.
+const planeShadow = new THREE.Mesh(
+  new THREE.CircleGeometry(9, 24),
+  new THREE.MeshBasicMaterial({ color: 0x06121c, transparent: true, opacity: 0.32, depthWrite: false }),
+);
+planeShadow.rotation.x = -Math.PI / 2;
+planeShadow.renderOrder = 2;
+scene.add(planeShadow);
 
 const hudRoot = document.getElementById('hud-root');
 const hud = buildHud(hudRoot);
@@ -68,7 +81,8 @@ function setWeather(weatherId) {
   // Rebuild the world in the new light; the archipelago itself never moves.
   for (let i = scene.children.length - 1; i >= 0; i--) {
     const child = scene.children[i];
-    if (child !== hemi && child !== sunLight && child !== planeMesh) scene.remove(child);
+    if (child !== hemi && child !== sunLight && child !== fillLight
+      && child !== planeMesh && child !== planeShadow) scene.remove(child);
   }
   ringGroup = null; targetMesh = null; crateMeshes = [];
   worldAnimated = buildWorld(scene, weather, seed);
@@ -158,9 +172,13 @@ function startMission(missionId, aircraftId, options = {}) {
   setMode('fly');
 }
 
-function parkOnRunway(runway, headingOffset, along = -60) {
+function parkOnRunway(runway, headingOffset, along = -60, across = 0) {
   const state = app.state;
-  state.pos = { x: runway.cx + Math.sin(runway.heading) * along, y: runway.height + 3.7, z: runway.cz + Math.cos(runway.heading) * along };
+  state.pos = {
+    x: runway.cx + Math.sin(runway.heading) * along + Math.cos(runway.heading) * across,
+    y: runway.height + 3.7,
+    z: runway.cz + Math.cos(runway.heading) * along - Math.sin(runway.heading) * across,
+  };
   state.heading = runway.heading + headingOffset;
   state.pitch = 0; state.roll = 0; state.speed = 0; state.throttle = 0;
   state.gearDown = true;
@@ -245,7 +263,7 @@ const input = createInput((action) => {
   else if (action === 'hangar') {
     if (!app.state) startMission(app.selectedMissionId, app.selectedAircraftId);
     const prime = islandById('prime');
-    if (prime.runway) parkOnRunway(runwaySpec(prime), 0.62);
+    if (prime.runway) parkOnRunway(runwaySpec(prime), 1.07, 185, 58);
     setWeather('golden');
     setMode('hangar');
   } else if (action === 'campaign') setMode('campaign');
@@ -296,17 +314,19 @@ function updateCamera(dt) {
   if (!state) return;
   const forward = new THREE.Vector3(Math.sin(state.heading), 0, Math.cos(state.heading));
   if (app.mode === 'hangar') {
-    const target = new THREE.Vector3(state.pos.x, state.pos.y + 2.2, state.pos.z);
-    const camAngle = state.heading + 2.85;
+    // Hero three-quarter side profile on the apron: camera low and to the
+    // rear quarter, aircraft whole in the upper right, airfield behind.
+    const target = new THREE.Vector3(state.pos.x, state.pos.y + 1.6, state.pos.z);
+    const camAngle = state.heading - 2.12;
     const desired = new THREE.Vector3(
-      target.x + Math.sin(camAngle) * 24,
-      target.y + 4.6,
-      target.z + Math.cos(camAngle) * 24,
+      target.x + Math.sin(camAngle) * 30,
+      target.y + 3.1,
+      target.z + Math.cos(camAngle) * 30,
     );
     camera.position.copy(desired);
     const viewDir = target.clone().sub(desired).normalize();
     const right = new THREE.Vector3().crossVectors(viewDir, new THREE.Vector3(0, 1, 0)).normalize();
-    camera.lookAt(target.clone().add(right.multiplyScalar(-11)).add(new THREE.Vector3(0, -0.5, 0)));
+    camera.lookAt(target.clone().add(right.multiplyScalar(-11.5)).add(new THREE.Vector3(0, -1.2, 0)));
     return;
   }
   if (app.cockpit) {
@@ -323,19 +343,27 @@ function updateCamera(dt) {
     camera.rotation.z += -state.roll * 0.7;
     return;
   }
-  const back = app.compactHud ? 21.5 : 26;
+  // Low three-quarter chase: behind, to the port quarter and only just
+  // above the wing, so the fuselage length, canopy and banking wing read
+  // as a built aircraft — never a top-down X. The look point sits ahead
+  // of the nose, keeping the whole aircraft in frame with the ring and
+  // terrain beyond it.
+  const back = app.compactHud ? 27 : 30;
+  const side = -12.5;
+  const localRight = new THREE.Vector3(Math.cos(state.heading), 0, -Math.sin(state.heading));
   const desired = new THREE.Vector3(
-    state.pos.x - forward.x * back,
-    state.pos.y + 6.8 - Math.sin(state.pitch) * 10,
-    state.pos.z - forward.z * back,
+    state.pos.x - forward.x * back + localRight.x * side,
+    state.pos.y + 3.6 - Math.sin(state.pitch) * 9,
+    state.pos.z - forward.z * back + localRight.z * side,
   );
   if (shotName || dt === 0) camera.position.copy(desired);
   else camera.position.lerp(desired, Math.min(1, dt * 4.5));
   camera.lookAt(
-    state.pos.x + forward.x * 115,
-    state.pos.y + 3.5 + Math.sin(state.pitch) * 55,
-    state.pos.z + forward.z * 115,
+    state.pos.x + forward.x * 52,
+    state.pos.y + 2.4 + Math.sin(state.pitch) * 46,
+    state.pos.z + forward.z * 52,
   );
+  camera.rotation.z += -state.roll * 0.16;
 }
 
 function syncCrates() {
@@ -382,6 +410,12 @@ function frame(now) {
   if (state && planeMesh) {
     poseAircraft(planeMesh, state, frozen ? 2.4 : app.elapsed);
     planeMesh.visible = !(app.cockpit && app.mode === 'fly');
+    const groundY = Math.max(terrainHeight(state.pos.x, state.pos.z, seed), 0);
+    const heightAbove = Math.max(0, state.pos.y - groundY);
+    planeShadow.position.set(state.pos.x, groundY + 2.3, state.pos.z);
+    planeShadow.scale.setScalar(1 + Math.min(2.2, heightAbove / 160));
+    planeShadow.material.opacity = Math.max(0.05, 0.34 - heightAbove / 1400);
+    planeShadow.visible = planeMesh.visible && app.mode !== 'campaign';
     syncCrates();
   }
   if (worldAnimated) {

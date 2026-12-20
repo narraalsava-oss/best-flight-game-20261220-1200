@@ -1,20 +1,23 @@
-// Aircraft built from shaped primitives: tapered dihedral wings, glass
-// canopy, prop disc or jet intake, nav lights, livery stripe, gear.
-// Each of the 8 hangar aircraft reads differently in the chase view.
+// Aircraft built from shaped primitives: long tapered fuselage, glass
+// canopy with frames, tapered dihedral wings, prop disc or jet intake,
+// nav lights, livery stripes and panel rings — reads "built" from a
+// low three-quarter chase camera. Each of the 8 hangar aircraft differs.
 
 const T = () => window.THREE;
 
 function mat(color, extra = {}) {
-  return new (T().MeshLambertMaterial)({ color, flatShading: true, ...extra });
+  return new (T().MeshPhongMaterial)({
+    color, flatShading: true, shininess: 26, specular: 0x8a97a3, ...extra,
+  });
 }
 
-function taperedWing(span, rootChord, tipChord, thickness, material) {
+function taperedWing(span, rootChord, tipChord, thickness, material, dihedral = 0.13) {
   const THREE = T();
   const half = span / 2;
   const shape = new THREE.Shape();
   shape.moveTo(0, -rootChord / 2);
-  shape.lineTo(half, -tipChord / 2 + 0.6);
-  shape.lineTo(half, tipChord / 2 + 0.6);
+  shape.lineTo(half, -tipChord / 2 + 0.55);
+  shape.lineTo(half, tipChord / 2 + 0.55);
   shape.lineTo(0, rootChord / 2);
   shape.closePath();
   const geometry = new THREE.ExtrudeGeometry(shape, { depth: thickness, bevelEnabled: false });
@@ -23,11 +26,16 @@ function taperedWing(span, rootChord, tipChord, thickness, material) {
   const left = new THREE.Mesh(geometry, material);
   left.scale.x = -1;
   const group = new THREE.Group();
-  const dihedral = 0.09;
   right.rotation.z = dihedral;
   left.rotation.z = -dihedral;
   group.add(right, left);
   return group;
+}
+
+function panelRing(radius, z, material) {
+  const ring = new (T().Mesh)(new (T().TorusGeometry)(radius, 0.035, 6, 24), material);
+  ring.position.z = z;
+  return ring;
 }
 
 export function buildAircraft(spec) {
@@ -36,149 +44,236 @@ export function buildAircraft(spec) {
   const bodyMat = mat(spec.body);
   const accentMat = mat(spec.accent);
   const wingMat = mat(spec.wing);
-  const darkMat = mat(0x22262e);
+  const darkMat = mat(0x2a2f38);
+  const seamMat = new THREE.MeshBasicMaterial({ color: 0x1c2129, transparent: true, opacity: 0.35 });
   const glassMat = new THREE.MeshPhongMaterial({
-    color: 0x9fd8ef, shininess: 220, specular: 0xffffff, flatShading: true,
+    color: 0x7fcbe8, shininess: 260, specular: 0xffffff, flatShading: true,
+    emissive: 0x1d4a5e,
   });
 
-  // Fuselage: tapered tube, rounded nose, upswept tail cone.
-  const fuselage = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 0.85, 11.5, 12), bodyMat);
+  // Fuselage: long tapered tube, rounded cowl nose, upswept tail cone.
+  // Length ~19 units against a 12-19 unit span, so the side profile reads.
+  const fuselage = new THREE.Mesh(new THREE.CylinderGeometry(1.28, 0.6, 13.6, 14), bodyMat);
   fuselage.rotation.x = Math.PI / 2;
-  fuselage.position.z = -0.4;
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(1.55, 12, 10), bodyMat);
-  nose.scale.set(1, 0.96, 1.5);
-  nose.position.z = 5.2;
-  const tailCone = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.28, 3.4, 10), bodyMat);
-  tailCone.rotation.x = Math.PI / 2 - 0.1;
-  tailCone.position.set(0, 0.28, -7.4);
-  plane.add(fuselage, nose, tailCone);
+  fuselage.position.z = -0.7;
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(1.28, 14, 11), bodyMat);
+  nose.scale.set(0.98, 0.94, 1.65);
+  nose.position.z = 6.1;
+  const cowl = new THREE.Mesh(new THREE.CylinderGeometry(1.34, 1.3, 1.5, 14), accentMat);
+  cowl.rotation.x = Math.PI / 2;
+  cowl.position.z = 5.35;
+  const tailCone = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.22, 3.2, 10), bodyMat);
+  tailCone.rotation.x = Math.PI / 2 - 0.09;
+  tailCone.position.set(0, 0.3, -8.6);
+  plane.add(fuselage, nose, cowl, tailCone);
 
-  // Livery stripe wrapping the rear fuselage + accent cheatline.
-  const stripe = new THREE.Mesh(new THREE.CylinderGeometry(1.28, 1.02, 1.5, 12), accentMat);
-  stripe.rotation.x = Math.PI / 2;
-  stripe.position.z = -3.4;
-  const cheatline = new THREE.Mesh(new THREE.BoxGeometry(3.16, 0.42, 7.6), accentMat);
-  cheatline.position.set(0, -0.28, 0.6);
-  plane.add(stripe, cheatline);
+  // Livery: side cheatlines, rear band and panel rings along the tube.
+  for (const side of [-1, 1]) {
+    const cheatline = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.36, 9.2), accentMat);
+    cheatline.position.set(side * 1.13, -0.18, 0.5);
+    cheatline.rotation.y = side * 0.045;
+    const pinstripe = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.13, 9.2), wingMat);
+    pinstripe.position.set(side * 1.16, 0.16, 0.5);
+    pinstripe.rotation.y = side * 0.045;
+    plane.add(cheatline, pinstripe);
+  }
+  const rearBand = new THREE.Mesh(new THREE.CylinderGeometry(0.84, 0.76, 1.35, 14), accentMat);
+  rearBand.rotation.x = Math.PI / 2;
+  rearBand.position.z = -4.1;
+  plane.add(rearBand);
+  plane.add(panelRing(1.24, 4.4, seamMat), panelRing(1.05, 0.4, seamMat),
+    panelRing(0.82, -3.2, seamMat), panelRing(0.64, -6.4, seamMat));
 
-  // Glass canopy with a frame spine.
-  const canopy = new THREE.Mesh(new THREE.SphereGeometry(1.32, 14, 10), glassMat);
-  canopy.scale.set(0.86, 0.72, 1.9);
-  canopy.position.set(0, 1.12, 1.9);
-  const spine = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.3, 4.6), accentMat);
-  spine.position.set(0, 1.98, 1.7);
-  plane.add(canopy, spine);
+  // Glass canopy: big teardrop with two frame hoops and a spine.
+  const canopy = new THREE.Mesh(new THREE.SphereGeometry(1.16, 16, 12), glassMat);
+  canopy.scale.set(0.84, 0.8, 2.05);
+  canopy.position.set(0, 1.02, 2.35);
+  plane.add(canopy);
+  for (const z of [0.85, 3.55]) {
+    const hoop = new THREE.Mesh(new THREE.TorusGeometry(1.02, 0.09, 8, 20), accentMat);
+    hoop.scale.set(0.86, 0.82, 1);
+    hoop.position.set(0, 1.02, z);
+    plane.add(hoop);
+  }
+  const spine = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.24, 4.4), accentMat);
+  spine.position.set(0, 1.92, 2.1);
+  const headrest = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.85, 0.7), darkMat);
+  headrest.position.set(0, 1.28, 0.35);
+  plane.add(spine, headrest);
 
-  // Main wing (low wing, slight sweep) and tail feathers.
-  const wing = taperedWing(spec.span, 3.6, 1.7, 0.34, wingMat);
-  wing.position.set(0, -0.55, 1.1);
-  const wingTipsL = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.9, 1.7), accentMat);
-  wingTipsL.position.set(-spec.span / 2 + 0.2, -0.05, 1.7);
-  const wingTipsR = wingTipsL.clone();
-  wingTipsR.position.x = spec.span / 2 - 0.2;
-  const tailplane = taperedWing(spec.span * 0.42, 2.0, 1.1, 0.24, wingMat);
-  tailplane.position.set(0, 0.55, -8.2);
+  // Main wing: tapered, dihedral, accent tips, aileron seams, root fairing.
+  const wing = taperedWing(spec.span, 3.1, 1.4, 0.3, wingMat);
+  wing.position.set(0, -0.42, 1.05);
+  plane.add(wing);
+  const fairing = new THREE.Mesh(new THREE.SphereGeometry(1.5, 12, 9), bodyMat);
+  fairing.scale.set(1.25, 0.55, 1.5);
+  fairing.position.set(0, -0.42, 1.05);
+  plane.add(fairing);
+  for (const side of [-1, 1]) {
+    const tip = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.62, 1.45), accentMat);
+    tip.position.set(side * (spec.span / 2 - 0.28), -0.42 + Math.sin(0.13) * spec.span / 2, 1.6);
+    tip.rotation.z = side * 0.13;
+    const aileron = new THREE.Mesh(new THREE.BoxGeometry(spec.span / 2 - 1.6, 0.07, 0.16), seamMat);
+    aileron.position.set(side * spec.span / 4, -0.42 + Math.sin(0.13) * spec.span / 4 + 0.2, -0.15);
+    aileron.rotation.z = side * 0.13;
+    const flapTrack = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.3, 1.1), darkMat);
+    flapTrack.position.set(side * 2.6, -0.72, 0.1);
+    plane.add(tip, aileron, flapTrack);
+  }
+
+  // Tail feathers: proportionate fin with a body-colour flash, tailplane.
+  const tailplane = taperedWing(spec.span * 0.4, 1.85, 0.95, 0.22, wingMat, 0.06);
+  tailplane.position.set(0, 0.52, -8.5);
   const finShape = new THREE.Shape();
-  finShape.moveTo(0, 0); finShape.lineTo(2.6, 0.3); finShape.lineTo(1.7, 3.1); finShape.lineTo(0.2, 3.3);
-  finShape.closePath();
-  const fin = new THREE.Mesh(new THREE.ExtrudeGeometry(finShape, { depth: 0.3, bevelEnabled: false }), accentMat);
+  finShape.moveTo(0, 0); finShape.lineTo(2.35, 0.18); finShape.lineTo(1.62, 2.35);
+  finShape.lineTo(0.42, 2.45); finShape.closePath();
+  const fin = new THREE.Mesh(
+    new THREE.ExtrudeGeometry(finShape, { depth: 0.26, bevelEnabled: false }), accentMat);
   fin.rotation.y = Math.PI / 2;
-  fin.position.set(0.15, 0.5, -6.4);
-  plane.add(wing, wingTipsL, wingTipsR, tailplane, fin);
+  fin.position.set(0.13, 0.42, -6.15);
+  const finFlash = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.5, 1.5), bodyMat);
+  finFlash.position.set(0, 2.15, -7.35);
+  finFlash.rotation.x = 0.12;
+  plane.add(tailplane, fin, finFlash);
+
+  // Small built details: intake scoop, exhausts, antenna, pitot tube.
+  const scoop = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.5, 1.7), darkMat);
+  scoop.position.set(0, -1.28, 4.6);
+  plane.add(scoop);
+  for (const side of [-1, 1]) {
+    const exhaust = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.2, 1.15, 8), darkMat);
+    exhaust.rotation.x = Math.PI / 2 - 0.15;
+    exhaust.position.set(side * 1.12, -0.72, 4.35);
+    plane.add(exhaust);
+  }
+  const antenna = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.95, 6), darkMat);
+  antenna.position.set(0, 1.75, -2.2);
+  antenna.rotation.x = -0.35;
+  const pitot = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.5, 6), darkMat);
+  pitot.rotation.x = Math.PI / 2;
+  pitot.position.set(-spec.span / 2 + 1.1, -0.1, 2.9);
+  plane.add(antenna, pitot);
 
   // Powerplant by kind: prop disc, twin nacelles, floats or jet intake.
   const animated = { prop: null, gear: new THREE.Group() };
   if (spec.kind === 'jet') {
-    const intake = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.25, 1.6, 12), darkMat);
+    const intake = new THREE.Mesh(new THREE.CylinderGeometry(0.98, 1.18, 1.7, 14), darkMat);
     intake.rotation.x = Math.PI / 2;
-    intake.position.set(0, -0.15, 6.6);
-    const exhaust = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.45, 1.4, 10), darkMat);
+    intake.position.set(0, -0.12, 7.3);
+    const intakeLip = new THREE.Mesh(new THREE.TorusGeometry(0.98, 0.14, 8, 20), accentMat);
+    intakeLip.position.set(0, -0.12, 8.12);
+    const exhaust = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.42, 1.5, 10), darkMat);
     exhaust.rotation.x = Math.PI / 2;
-    exhaust.position.set(0, 0.35, -9.2);
-    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.5, 3.4, 10),
+    exhaust.position.set(0, 0.42, -9.9);
+    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.46, 3.6, 10),
       new THREE.MeshBasicMaterial({ color: 0x7fd4ff, transparent: true, opacity: 0.75 }));
     flame.rotation.x = -Math.PI / 2;
-    flame.position.set(0, 0.35, -11.4);
-    plane.add(intake, exhaust, flame);
+    flame.position.set(0, 0.42, -12.2);
+    plane.add(intake, intakeLip, exhaust, flame);
     animated.flame = flame;
   } else {
-    const spinner = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.7, 10), accentMat);
+    const spinner = new THREE.Mesh(new THREE.ConeGeometry(0.52, 1.8, 12), accentMat);
     spinner.rotation.x = Math.PI / 2;
-    spinner.position.set(0, 0, 7.6);
+    spinner.position.set(0, 0, 8.35);
     const prop = new THREE.Group();
-    const disc = new THREE.Mesh(new THREE.CircleGeometry(3.1, 28),
-      new THREE.MeshBasicMaterial({ color: 0x1a1d22, transparent: true, opacity: 0.15, side: THREE.DoubleSide, depthWrite: false }));
-    prop.add(disc);
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(2.75, 30),
+      new THREE.MeshBasicMaterial({
+        color: 0x232830, transparent: true, opacity: 0.13,
+        side: THREE.DoubleSide, depthWrite: false,
+      }));
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(2.75, 0.045, 6, 36),
+      new THREE.MeshBasicMaterial({ color: 0xf2ead2, transparent: true, opacity: 0.4 }));
+    prop.add(disc, rim);
     for (let i = 0; i < 3; i++) {
-      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.42, 5.9, 0.12), darkMat);
-      blade.rotation.z = (i / 3) * Math.PI;
-      prop.add(blade);
+      const bladeGroup = new THREE.Group();
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.38, 5.3, 0.11), darkMat);
+      const bladeTip = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.62, 0.13), accentMat);
+      bladeTip.position.y = 2.42;
+      const bladeTipLow = bladeTip.clone();
+      bladeTipLow.position.y = -2.42;
+      bladeGroup.add(blade, bladeTip, bladeTipLow);
+      bladeGroup.rotation.z = (i / 3) * Math.PI + 0.5;
+      prop.add(bladeGroup);
     }
-    prop.position.set(0, 0, 7.15);
+    prop.position.set(0, 0, 7.85);
     plane.add(spinner, prop);
     animated.prop = prop;
     if (spec.kind === 'twin') {
       for (const side of [-1, 1]) {
-        const nacelle = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.6, 4.6, 10), bodyMat);
+        const nacelle = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.52, 4.9, 12), bodyMat);
         nacelle.rotation.x = Math.PI / 2;
-        nacelle.position.set(side * spec.span * 0.27, -0.35, 1.6);
-        const miniProp = new THREE.Mesh(new THREE.CircleGeometry(1.9, 20),
-          new THREE.MeshBasicMaterial({ color: 0x1a1d22, transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false }));
-        miniProp.position.set(side * spec.span * 0.27, -0.35, 4.05);
-        plane.add(nacelle, miniProp);
+        nacelle.position.set(side * spec.span * 0.27, -0.32, 1.7);
+        const nacelleCowl = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.72, 0.9, 12), accentMat);
+        nacelleCowl.rotation.x = Math.PI / 2;
+        nacelleCowl.position.set(side * spec.span * 0.27, -0.32, 3.85);
+        const miniProp = new THREE.Mesh(new THREE.CircleGeometry(1.85, 22),
+          new THREE.MeshBasicMaterial({
+            color: 0x232830, transparent: true, opacity: 0.22,
+            side: THREE.DoubleSide, depthWrite: false,
+          }));
+        miniProp.position.set(side * spec.span * 0.27, -0.32, 4.45);
+        plane.add(nacelle, nacelleCowl, miniProp);
       }
     }
   }
   if (spec.kind === 'float') {
     for (const side of [-1, 1]) {
-      const float = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.4, 8.6, 8), accentMat);
+      const float = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.36, 9.0, 10), accentMat);
       float.rotation.x = Math.PI / 2;
-      float.position.set(side * 2.5, -3.1, 1.2);
+      float.position.set(side * 2.5, -3.15, 1.2);
+      const floatTop = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.22, 7.6), bodyMat);
+      floatTop.position.set(side * 2.5, -2.72, 1.2);
       const strut = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.2, 0.24), darkMat);
-      strut.position.set(side * 2.2, -1.9, 2.4);
+      strut.position.set(side * 2.2, -1.95, 2.4);
       strut.rotation.z = side * 0.35;
-      plane.add(float, strut);
+      const strutRear = strut.clone();
+      strutRear.position.z = -0.6;
+      plane.add(float, floatTop, strut, strutRear);
     }
   }
   if (spec.cargo > 0.65) {
-    const pod = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.5, 5.6), accentMat);
+    const pod = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.45, 5.8), accentMat);
     pod.position.set(0, -1.95, 0.2);
-    plane.add(pod);
+    const podStripe = new THREE.Mesh(new THREE.BoxGeometry(2.28, 0.3, 5.8), bodyMat);
+    podStripe.position.set(0, -1.6, 0.2);
+    plane.add(pod, podStripe);
   }
 
-  // Landing gear: struts and wheels that tuck away with G.
+  // Landing gear: faired struts and wheels that tuck away with G.
   for (const side of [-1, 1]) {
-    const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 2.1, 6), darkMat);
-    strut.position.set(side * 2.1, -1.9, 1.4);
-    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.42, 12), darkMat);
+    const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 2.2, 8), darkMat);
+    strut.position.set(side * 2.15, -1.95, 1.35);
+    const spat = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.5, 1.9), accentMat);
+    spat.position.set(side * 2.15, -2.55, 1.35);
+    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.64, 0.64, 0.44, 14), darkMat);
     wheel.rotation.z = Math.PI / 2;
-    wheel.position.set(side * 2.1, -3.0, 1.4);
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.46, 10), mat(0xd8d3c3));
+    wheel.position.set(side * 2.15, -3.15, 1.35);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.48, 10), mat(0xd8d3c3));
     hub.rotation.z = Math.PI / 2;
     hub.position.copy(wheel.position);
-    animated.gear.add(strut, wheel, hub);
+    animated.gear.add(strut, spat, wheel, hub);
   }
-  const noseStrut = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 1.9, 6), darkMat);
-  noseStrut.position.set(0, -2.0, 4.6);
-  const noseWheel = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.34, 12), darkMat);
+  const noseStrut = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 2.0, 8), darkMat);
+  noseStrut.position.set(0, -2.05, 4.9);
+  const noseWheel = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.36, 12), darkMat);
   noseWheel.rotation.z = Math.PI / 2;
-  noseWheel.position.set(0, -3.05, 4.6);
+  noseWheel.position.set(0, -3.2, 4.9);
   animated.gear.add(noseStrut, noseWheel);
   plane.add(animated.gear);
 
-  // Nav lights: red port, green starboard, white tail — instruments of the sky.
-  const nav = (color, x, y, z) => {
-    const light = new THREE.Mesh(new THREE.SphereGeometry(0.34, 8, 8),
+  // Nav lights: red port, green starboard, white tail, amber beacon.
+  const nav = (color, x, y, z, radius = 0.36) => {
+    const light = new THREE.Mesh(new THREE.SphereGeometry(radius, 10, 8),
       new THREE.MeshBasicMaterial({ color }));
     light.position.set(x, y, z);
     plane.add(light);
     return light;
   };
-  animated.navRed = nav(0xff3b30, -spec.span / 2, 0.05, 1.7);
-  animated.navGreen = nav(0x2ee66b, spec.span / 2, 0.05, 1.7);
-  animated.navWhite = nav(0xffffff, 0, 0.6, -9.3);
-  const beacon = nav(0xff9500, 0, 2.15, -1.6);
-  animated.beacon = beacon;
+  const tipY = -0.42 + Math.sin(0.13) * spec.span / 2;
+  animated.navRed = nav(0xff3b30, -spec.span / 2 - 0.1, tipY, 1.6, 0.42);
+  animated.navGreen = nav(0x2ee66b, spec.span / 2 + 0.1, tipY, 1.6, 0.42);
+  animated.navWhite = nav(0xffffff, 0, 0.55, -10.1);
+  animated.beacon = nav(0xff9500, 0, 1.55, -3.4, 0.3);
 
   plane.userData.animated = animated;
   return plane;
