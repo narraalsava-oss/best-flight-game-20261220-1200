@@ -21,7 +21,9 @@
   .hud:not(.compact) .hud-title-sub { font-size: 13px; letter-spacing: 4px; }
   .compass { position: absolute; top: 20px; left: 50%; transform: translateX(-50%);
     width: 340px; height: 54px; overflow: hidden; border-radius: 12px;
-    background: rgba(7,24,38,.62); border: 1px solid rgba(255,255,255,.35); }
+    background: rgba(7,24,38,.62); border: 1px solid rgba(255,255,255,.35);
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 34px, #000 calc(100% - 34px), transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 34px, #000 calc(100% - 34px), transparent); }
   .hud.compact .compass { top: 24px; }
   .compass-tape { position: absolute; top: 4px; left: 0; height: 24px; white-space: nowrap; }
   .compass-tick { position: absolute; transform: translateX(-50%); font-size: 15px; font-weight: 800; color: #dff5e8; }
@@ -76,7 +78,7 @@
   .hud.compact .radar-wrap { display: none; }
   .radar-label { font-size: 13px; font-weight: 900; letter-spacing: 2px; color: #9fd8ef; margin-bottom: 6px; }
   .radar { display: block; border-radius: 9px; }
-  .objective-marker { position: absolute; transform: translate(-50%,-130%); padding: 5px 12px;
+  .objective-marker { position: absolute; transform: translate(-50%,-100%); padding: 5px 12px;
     border-radius: 999px; background: rgba(7,24,38,.72); border: 2px solid #ffc93c;
     font-size: 16px; font-weight: 900; color: #ffe9a8; white-space: nowrap; }
   .flight-strip { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%);
