@@ -343,27 +343,34 @@ function updateCamera(dt) {
     camera.rotation.z += -state.roll * 0.7;
     return;
   }
-  // Low three-quarter chase: behind, to the port quarter and only just
-  // above the wing, so the fuselage length, canopy and banking wing read
-  // as a built aircraft — never a top-down X. The look point sits ahead
-  // of the nose, keeping the whole aircraft in frame with the ring and
-  // terrain beyond it.
-  const back = app.compactHud ? 27 : 30;
-  const side = -12.5;
+  // True chase view: directly behind and above the aircraft with only a
+  // slight port offset, looking down the flight path. The banking plane
+  // sits centre-lower, whole in frame; the ring, runway and terrain it
+  // is flying toward fill the frame ahead — never a side profile.
+  // Compact-HUD (cover) framing sits a little farther back and lower,
+  // offset to the side, and aims slightly right of the nose so the
+  // aircraft rests lower-left, smaller, with the ring and the runway
+  // strip clear of its fuselage in the centre of the frame.
+  const back = app.compactHud ? 43 : 32;
+  const side = app.compactHud ? -8 : -5.5;
   const localRight = new THREE.Vector3(Math.cos(state.heading), 0, -Math.sin(state.heading));
   const desired = new THREE.Vector3(
     state.pos.x - forward.x * back + localRight.x * side,
-    state.pos.y + 3.6 - Math.sin(state.pitch) * 9,
+    state.pos.y + (app.compactHud ? 10 : 11.5) - Math.sin(state.pitch) * 10,
     state.pos.z - forward.z * back + localRight.z * side,
   );
   if (shotName || dt === 0) camera.position.copy(desired);
   else camera.position.lerp(desired, Math.min(1, dt * 4.5));
+  // localRight points to screen left, so a negative look offset aims the
+  // camera to screen right of the aircraft.
+  const lookSide = app.compactHud ? -16 : 0;
+  const lookAhead = app.compactHud ? 105 : 95;
   camera.lookAt(
-    state.pos.x + forward.x * 52,
-    state.pos.y + 2.4 + Math.sin(state.pitch) * 46,
-    state.pos.z + forward.z * 52,
+    state.pos.x + forward.x * lookAhead + localRight.x * lookSide,
+    state.pos.y - (app.compactHud ? 4 : 15) + Math.sin(state.pitch) * 60,
+    state.pos.z + forward.z * lookAhead + localRight.z * lookSide,
   );
-  camera.rotation.z += -state.roll * 0.16;
+  camera.rotation.z += -state.roll * 0.18;
 }
 
 function syncCrates() {

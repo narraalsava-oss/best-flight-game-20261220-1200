@@ -201,7 +201,9 @@ function placeMarker(refs, state, camera) {
     return;
   }
   const x = (vector.x * 0.5 + 0.5) * window.innerWidth;
-  const y = (-vector.y * 0.5 + 0.5) * window.innerHeight;
+  // Pill floats above the ring's top edge so it never blocks the gate.
+  const topVector = new THREE.Vector3(target.x, target.y + (target.radius || 40), target.z).project(camera);
+  const y = (-topVector.y * 0.5 + 0.5) * window.innerHeight - 16;
   refs.marker.style.display = 'block';
   refs.marker.style.left = `${x}px`;
   refs.marker.style.top = `${y}px`;

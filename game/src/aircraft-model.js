@@ -47,8 +47,8 @@ export function buildAircraft(spec) {
   const darkMat = mat(0x2a2f38);
   const seamMat = new THREE.MeshBasicMaterial({ color: 0x1c2129, transparent: true, opacity: 0.35 });
   const glassMat = new THREE.MeshPhongMaterial({
-    color: 0x7fcbe8, shininess: 260, specular: 0xffffff, flatShading: true,
-    emissive: 0x1d4a5e,
+    color: 0x2f6d8c, shininess: 320, specular: 0xffffff, flatShading: true,
+    emissive: 0x0d2a3a,
   });
 
   // Fuselage: long tapered tube, rounded cowl nose, upswept tail cone.
@@ -121,6 +121,22 @@ export function buildAircraft(spec) {
     plane.add(tip, aileron, flapTrack);
   }
 
+  // Wing-top accent stripes and glowing formation strips: built detail
+  // that reads from the chase camera behind and above.
+  for (const side of [-1, 1]) {
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(spec.span / 2 - 1.1, 0.07, 0.42), accentMat);
+    stripe.position.set(side * spec.span / 4, -0.42 + Math.sin(0.13) * spec.span / 4 + 0.2, 1.72);
+    stripe.rotation.z = side * 0.13;
+    const formation = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.2, 3.6),
+      new THREE.MeshBasicMaterial({ color: 0x9ff5d2 }));
+    formation.position.set(side * 1.16, 0.32, -1.6);
+    plane.add(stripe, formation);
+  }
+  const dorsal = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.05, 3.4), accentMat);
+  dorsal.position.set(0, 1.05, -4.9);
+  dorsal.rotation.x = 0.32;
+  plane.add(dorsal);
+
   // Tail feathers: proportionate fin with a body-colour flash, tailplane.
   const tailplane = taperedWing(spec.span * 0.4, 1.85, 0.95, 0.22, wingMat, 0.06);
   tailplane.position.set(0, 0.52, -8.5);
@@ -178,7 +194,7 @@ export function buildAircraft(spec) {
     const prop = new THREE.Group();
     const disc = new THREE.Mesh(new THREE.CircleGeometry(2.75, 30),
       new THREE.MeshBasicMaterial({
-        color: 0x232830, transparent: true, opacity: 0.13,
+        color: 0x232830, transparent: true, opacity: 0.18,
         side: THREE.DoubleSide, depthWrite: false,
       }));
     const rim = new THREE.Mesh(new THREE.TorusGeometry(2.75, 0.045, 6, 36),
@@ -186,7 +202,8 @@ export function buildAircraft(spec) {
     prop.add(disc, rim);
     for (let i = 0; i < 3; i++) {
       const bladeGroup = new THREE.Group();
-      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.38, 5.3, 0.11), darkMat);
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.3, 5.3, 0.11),
+        new THREE.MeshBasicMaterial({ color: 0x232830, transparent: true, opacity: 0.52 }));
       const bladeTip = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.62, 0.13), accentMat);
       bladeTip.position.y = 2.42;
       const bladeTipLow = bladeTip.clone();

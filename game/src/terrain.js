@@ -56,11 +56,38 @@ export function buildSun(weather) {
   return group;
 }
 
-export function buildSea(weather) {
+function seaTexture(seed) {
+  // Short wave dashes and sparkle, tiled: the sea reads as moving water
+  // with light on it from any heading, not a flat teal slab.
+  const canvas = document.createElement('canvas');
+  canvas.width = 256; canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#cfdde2';
+  ctx.fillRect(0, 0, 256, 256);
+  const random = makeRandom(seed * 733 + 5);
+  for (let i = 0; i < 1500; i++) {
+    const x = random() * 256, y = random() * 256;
+    const length = 4 + random() * 15;
+    const bright = random() < 0.42;
+    ctx.fillStyle = bright
+      ? `rgba(255,255,255,${0.38 + random() * 0.5})`
+      : `rgba(30,76,98,${0.28 + random() * 0.4})`;
+    ctx.fillRect(x, y, length, 1.1 + random() * 1.4);
+  }
+  const texture = new (T().CanvasTexture)(canvas);
+  texture.wrapS = texture.wrapT = T().RepeatWrapping;
+  texture.repeat.set(64, 64);
+  return texture;
+}
+
+export function buildSea(weather, seed = 7) {
   const THREE = T();
   const sea = new THREE.Mesh(
     new THREE.CircleGeometry(8800, 48),
-    new THREE.MeshPhongMaterial({ color: weather.sea, shininess: 160, specular: 0xffd9a0, flatShading: true }),
+    new THREE.MeshPhongMaterial({
+      color: weather.sea, map: seaTexture(seed),
+      shininess: 160, specular: 0xffd9a0, flatShading: true,
+    }),
   );
   sea.rotation.x = -Math.PI / 2;
   sea.position.y = 0;
@@ -134,6 +161,22 @@ function islandMesh(island, seed) {
     if (y >= 7 && y < 110 && patch < -0.58) {
       color = color.clone().lerp(new THREE.Color(0xc2a95e), Math.min(0.6, (-patch - 0.58) * 1.5));
     }
+    // Cultivated field patchwork and dirt roads on the low ground, so
+    // the island reads as inhabited farmland from the approach.
+    if (y >= 8 && y < 100) {
+      const cellX = Math.floor(x / 205), cellZ = Math.floor(z / 205);
+      const cellHash = Math.abs(Math.sin(cellX * 127.1 + cellZ * 311.7) * 43758.5453) % 1;
+      const fields = [0xd9b95c, 0x7fbf4d, 0x4d9e57, 0xa8a24d, 0x5da85e];
+      if (cellHash < 0.62) {
+        color = color.clone().lerp(
+          new THREE.Color(fields[Math.floor(cellHash * 8) % fields.length]), 0.42);
+      }
+      const roadX = Math.abs(((x / 410) % 1 + 1) % 1 - 0.5);
+      const roadZ = Math.abs(((z / 410) % 1 + 1) % 1 - 0.5);
+      if (roadX < 0.045 || roadZ < 0.045) {
+        color = color.clone().lerp(new THREE.Color(0x9a7d55), 0.55);
+      }
+    }
     if (island.kind === 'volcano' && y > 130) color = rock.clone().lerp(lava, 0.65);
     if (island.kind === 'atoll' && y >= 7) color = grass.clone().lerp(sand, 0.35);
     const shade = 0.88 + ((Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1 + 1) % 1 * 0.22;
@@ -205,7 +248,7 @@ function harborTown(island, seed, weather) {
   pier.rotation.y = 0.22;
   group.add(pier);
   for (let i = 0; i < 9; i++) {
-    const bx = island.x + randomRange(random, -160, 340);
+    const bx = island.x + randomRange(random, 180, 640);
     const bz = island.z + island.radius * randomRange(random, 0.88, 1.02);
     const hull = new THREE.Mesh(new THREE.BoxGeometry(34, 9, 11),
       flatMaterial([0xd94f30, 0x2e6b7a, 0xf2f0e6, 0xd9a441][i % 4]));
@@ -220,13 +263,23 @@ function harborTown(island, seed, weather) {
     group.add(hull, mast, sail);
   }
   for (let i = 0; i < 3; i++) {
-    const cx = island.x - 60 + i * 130, cz = island.z + island.radius * 0.84;
-    const leg = new THREE.Mesh(new THREE.BoxGeometry(8, 74, 8), flatMaterial(0xd97a2e));
-    leg.position.set(cx, 40, cz);
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(86, 7, 7), flatMaterial(0xd97a2e));
-    arm.position.set(cx + 26, 76, cz);
-    arm.rotation.z = 0.1;
-    group.add(leg, arm);
+    const cx = island.x + 620 + i * 120, cz = island.z + island.radius * 0.84;
+    const craneMat = flatMaterial(0xc96a2e);
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(7, 54, 7), craneMat);
+    leg.position.set(cx, 29, cz);
+    const leg2 = new THREE.Mesh(new THREE.BoxGeometry(7, 54, 7), craneMat);
+    leg2.position.set(cx + 34, 29, cz);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(96, 6, 6), craneMat);
+    arm.position.set(cx + 22, 58, cz);
+    arm.rotation.z = 0.06;
+    const brace = new THREE.Mesh(new THREE.BoxGeometry(46, 4, 4), craneMat);
+    brace.position.set(cx + 17, 34, cz);
+    brace.rotation.z = 0.72;
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(13, 11, 12), flatMaterial(0x39424c));
+    cab.position.set(cx + 52, 50, cz);
+    const cable = new THREE.Mesh(new THREE.BoxGeometry(1.4, 30, 1.4), flatMaterial(0x2c313b));
+    cable.position.set(cx + 58, 40, cz);
+    group.add(leg, leg2, arm, brace, cab, cable);
   }
   return group;
 }
@@ -326,7 +379,32 @@ function runwayMesh(island) {
     joint.position.set(spec.width / 2 + 82, 1.8, -180 + i * 49);
     group.add(joint);
   }
-  const lightGeo = new THREE.SphereGeometry(1.8, 8, 6);
+  // Approach light bars on poles beyond both thresholds, green
+  // threshold bar, red far-end bar and PAPI boxes beside the strip:
+  // the runway announces itself down the whole final approach.
+  for (const endSign of [-1, 1]) {
+    const threshold = new THREE.Mesh(new THREE.BoxGeometry(spec.width, 2.2, 3.4),
+      new THREE.MeshBasicMaterial({ color: endSign < 0 ? 0x2ee66b : 0xff5147 }));
+    threshold.position.set(0, 3.4, endSign * (spec.length / 2 + 3));
+    group.add(threshold);
+    for (let i = 1; i <= 7; i++) {
+      const barZ = endSign * (spec.length / 2 + 26 + i * 58);
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(30 - i * 1.4, 1.3, 3.2),
+        new THREE.MeshBasicMaterial({ color: 0xfff3cf }));
+      bar.position.set(0, 5.5, barZ);
+      const pole = new THREE.Mesh(new THREE.BoxGeometry(1.4, 30, 1.4), flatMaterial(0x555c64));
+      pole.position.set(0, -9, barZ);
+      group.add(bar, pole);
+    }
+    for (let i = 0; i < 4; i++) {
+      const papi = new THREE.Mesh(new THREE.BoxGeometry(4.4, 3.2, 4.4),
+        new THREE.MeshBasicMaterial({ color: i < 2 ? 0xffffff : 0xff3b30 }));
+      papi.position.set(-spec.width / 2 - 15, 3.4,
+        endSign * (spec.length / 2 - 58) - endSign * i * 17);
+      group.add(papi);
+    }
+  }
+  const lightGeo = new THREE.SphereGeometry(2.6, 8, 6);
   const lightMat = new THREE.MeshBasicMaterial({ color: 0xffd98a });
   const lights = new THREE.InstancedMesh(lightGeo, lightMat, 34);
   const matrix = new THREE.Matrix4();
@@ -393,9 +471,9 @@ function runwayMesh(island) {
 function forest(island, seed) {
   const THREE = T();
   const random = makeRandom(seed * 17 + island.radius * 3);
-  const count = island.kind === 'atoll' ? 110 : 340;
+  const count = island.kind === 'atoll' ? 130 : 440;
   const canopy = new THREE.InstancedMesh(
-    new THREE.ConeGeometry(7.5, 25, 7), flatMaterial(0x2f7a44), count);
+    new THREE.ConeGeometry(8.2, 27, 7), flatMaterial(0x2f7a44), count);
   const trunk = new THREE.InstancedMesh(
     new THREE.CylinderGeometry(1.4, 2, 10, 5), flatMaterial(0x6b4a2e), count);
   const matrix = new THREE.Matrix4();
@@ -417,7 +495,7 @@ function forest(island, seed) {
       if (Math.hypot(x - spec.cx, z - spec.cz) < 460) nearAirfield = true;
     }
     if (nearAirfield) continue;
-    const scale = randomRange(random, 0.7, 1.45);
+    const scale = randomRange(random, 0.8, 1.5);
     matrix.makeScale(scale, scale, scale);
     matrix.setPosition(x, ground + 20 * scale, z);
     canopy.setMatrixAt(placed, matrix);
@@ -448,12 +526,20 @@ function clouds(seed, weather) {
     for (let b = 0; b < blobs; b++) {
       const sphere = new THREE.Mesh(new THREE.SphereGeometry(randomRange(random, 30, 72), 8, 6), material);
       sphere.position.set(b * randomRange(random, 38, 64) - blobs * 24, randomRange(random, -10, 14), randomRange(random, -30, 30));
-      sphere.scale.y = 0.4;
+      sphere.scale.y = 0.54;
       puff.add(sphere);
     }
     const angle = random() * Math.PI * 2;
     const dist = randomRange(random, 1500, 6200);
     puff.position.set(Math.cos(angle) * dist, randomRange(random, 840, 1280), Math.sin(angle) * dist);
+    // Soft cloud shadow on the sea far below the puff.
+    const shadow = new THREE.Mesh(new THREE.CircleGeometry(190, 22),
+      new THREE.MeshBasicMaterial({ color: 0x06222e, transparent: true, opacity: 0.13, depthWrite: false }));
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.scale.set(1.7, 1, 1);
+    shadow.position.set(60, -puff.position.y + 2.5, 30);
+    shadow.renderOrder = 1;
+    puff.add(shadow);
     group.add(puff);
   }
   return group;
@@ -513,7 +599,7 @@ export function buildWorld(scene, weather, seed = 7) {
   scene.fog = new THREE.FogExp2(weather.skyLow, weather.fog);
   const sky = buildSky(weather);
   const sun = buildSun(weather);
-  const sea = buildSea(weather);
+  const sea = buildSea(weather, seed);
   scene.add(sky, sun, sea);
   const glitter = buildSunGlitter(weather, seed);
   if (glitter) scene.add(glitter);

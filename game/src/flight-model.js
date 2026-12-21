@@ -182,9 +182,9 @@ function updateWarning(state) {
 
 export function nextObjective(state) {
   const ring = state.rings.find((entry) => !entry.passed);
-  if (ring) return { x: ring.x, y: ring.y, z: ring.z, label: 'RING' };
+  if (ring) return { x: ring.x, y: ring.y, z: ring.z, label: 'RING', radius: ring.radius };
   if (state.cargoTarget && state.cargoDelivered < state.mission.cargo) {
-    return { x: state.cargoTarget.x, y: state.cargoTarget.y + 30, z: state.cargoTarget.z, label: 'TARGET' };
+    return { x: state.cargoTarget.x, y: state.cargoTarget.y + 30, z: state.cargoTarget.z, label: 'TARGET', radius: 30 };
   }
   return null;
 }
